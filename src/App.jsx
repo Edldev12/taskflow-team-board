@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   createTask as createTaskRequest,
   deleteTask as deleteTaskRequest,
+  getTasks as getTasksRequest,
   updateTask as updateTaskRequest,
 } from "./api/taskApi";
 import CalendarPage from "./components/CalendarPage";
@@ -179,6 +180,25 @@ function normalizeTaskColumns(parsedColumns) {
   return assignMissingDueDates(restoredColumns);
 }
 
+function taskListToColumns(tasks) {
+  if (!Array.isArray(tasks)) {
+    throw new Error("The task response is not a list.");
+  }
+
+  const columns = taskColumns.map((column) => ({ ...column, tasks: [] }));
+
+  for (const task of tasks) {
+    const status = task.status || "todo";
+    const column = columns.find((item) => item.id === status);
+    if (!column) {
+      throw new Error(`Task status "${status}" is not available.`);
+    }
+    column.tasks.push({ ...task, status: column.id });
+  }
+
+  return normalizeTaskColumns(columns);
+}
+
 function loadTaskColumns() {
   const savedColumns = loadTasks();
   if (savedColumns === null) {
@@ -328,6 +348,11 @@ function App() {
   );
   const [activePage, setActivePage] = useState("dashboard");
   const [columns, setColumns] = useState(loadTaskColumns);
+  const [hasLoadedTasks, setHasLoadedTasks] = useState(false);
+  const [isInitialTaskLoadPending, setIsInitialTaskLoadPending] =
+    useState(true);
+  const [initialTaskLoadError, setInitialTaskLoadError] = useState("");
+  const [initialTaskLoadAttempt, setInitialTaskLoadAttempt] = useState(0);
   const [taskFilters, setTaskFilters] = useState(() =>
     readTaskFiltersFromUrl(columns)
   );
@@ -436,6 +461,34 @@ function App() {
     columnsRef.current = columns;
   }, [columns]);
 
+  useEffect(() => {
+    let isCurrentRequest = true;
+
+    getTasksRequest()
+      .then((tasks) => {
+        if (!isCurrentRequest) return;
+        const loadedColumns = taskListToColumns(tasks);
+        setColumns(loadedColumns);
+        setTaskFilters(readTaskFiltersFromUrl(loadedColumns));
+        setHasLoadedTasks(true);
+      })
+      .catch((error) => {
+        if (!isCurrentRequest) return;
+        setInitialTaskLoadError(
+          error instanceof Error && error.message
+            ? error.message
+            : "Unable to load tasks. Please try again."
+        );
+      })
+      .finally(() => {
+        if (isCurrentRequest) setIsInitialTaskLoadPending(false);
+      });
+
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [initialTaskLoadAttempt]);
+
   useLayoutEffect(() => {
     const rootElement = document.documentElement;
     rootElement.dataset.theme = theme;
@@ -541,8 +594,9 @@ function App() {
   );
 
   useEffect(() => {
+    if (!hasLoadedTasks) return;
     saveTasks(columns);
-  }, [columns]);
+  }, [columns, hasLoadedTasks]);
 
   useEffect(() => {
     try {
@@ -599,6 +653,12 @@ function App() {
     );
   }
 
+  function retryInitialTaskLoad() {
+    setInitialTaskLoadError("");
+    setIsInitialTaskLoadPending(true);
+    setInitialTaskLoadAttempt((attempt) => attempt + 1);
+  }
+
   function recordTaskStatusChange(previousColumns, nextColumns, taskId) {
     const previousColumn = previousColumns.find((column) =>
       column.tasks.some((task) => String(task.id) === String(taskId))
@@ -642,7 +702,11 @@ function App() {
   }
 
   function openCreateModal() {
-    if (taskRequestPendingRef.current || taskMoveQueuesRef.current.size > 0) return;
+    if (
+      !hasLoadedTasks ||
+      taskRequestPendingRef.current ||
+      taskMoveQueuesRef.current.size > 0
+    ) return;
     setTaskApiError("");
     setTaskFeedback("");
     retryTaskRequestRef.current = null;
@@ -657,7 +721,11 @@ function App() {
   }
 
   function openEditModal(task, triggerElement) {
-    if (taskRequestPendingRef.current || taskMoveQueuesRef.current.size > 0) return;
+    if (
+      !hasLoadedTasks ||
+      taskRequestPendingRef.current ||
+      taskMoveQueuesRef.current.size > 0
+    ) return;
     setTaskApiError("");
     setTaskFeedback("");
     retryTaskRequestRef.current = null;
@@ -959,7 +1027,7 @@ function App() {
   }
 
   function handleTaskDragStart(taskId, event) {
-    if (taskRequestPendingRef.current) return;
+    if (!hasLoadedTasks || taskRequestPendingRef.current) return;
     event.dataTransfer.setData("text/plain", String(taskId));
     event.dataTransfer.effectAllowed = "move";
     setDraggedTaskId(taskId);
@@ -967,6 +1035,7 @@ function App() {
   }
 
   function handleColumnDragOver(columnId, event) {
+    if (!hasLoadedTasks) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     setDropTargetColumnId(columnId);
@@ -984,6 +1053,7 @@ function App() {
   }
 
   function handleTaskDragOver(columnId, targetTaskId, event) {
+    if (!hasLoadedTasks) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     setDropTargetColumnId(columnId);
@@ -1002,6 +1072,7 @@ function App() {
   }
 
   function handleTaskDrop(columnId, event, targetTaskId = null) {
+    if (!hasLoadedTasks) return;
     event.preventDefault();
     event.stopPropagation();
     const taskId = event.dataTransfer.getData("text/plain");
@@ -1052,6 +1123,7 @@ function App() {
   function handleTaskKeyDown(taskId, event) {
     if (
       event.target !== event.currentTarget ||
+      !hasLoadedTasks ||
       taskRequestPendingRef.current
     ) return;
 
@@ -1184,7 +1256,7 @@ function App() {
           </div>
         </div>
 
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label="Primary navigation">
           <span className="nav-section-label">WORKSPACE</span>
 
           <a
@@ -1273,13 +1345,17 @@ function App() {
             Saving task movement...
           </p>
         )}
-        {taskApiError && !isModalOpen && (
+        {(initialTaskLoadError || taskApiError) && !isModalOpen && (
           <div className="task-request-error" role="alert">
-            <p>{taskApiError}</p>
+            <p>{initialTaskLoadError || taskApiError}</p>
             <button
               type="button"
-              onClick={() => retryTaskRequestRef.current?.()}
-              disabled={isTaskRequestPending}
+              onClick={() =>
+                initialTaskLoadError
+                  ? retryInitialTaskLoad()
+                  : retryTaskRequestRef.current?.()
+              }
+              disabled={isTaskRequestPending || isInitialTaskLoadPending}
             >
               Retry
             </button>
@@ -1335,7 +1411,9 @@ function App() {
             onDeleteTask={deleteTask}
             createButtonRef={triggerRef}
             isTaskActionDisabled={
-              isTaskRequestPending || pendingTaskMoveCount > 0
+              !hasLoadedTasks ||
+              isTaskRequestPending ||
+              pendingTaskMoveCount > 0
             }
           />
         ) : (
@@ -1355,7 +1433,11 @@ function App() {
                 ref={triggerRef}
                 className="add-task-button"
                 onClick={openCreateModal}
-                disabled={isTaskRequestPending || pendingTaskMoveCount > 0}
+                disabled={
+                  !hasLoadedTasks ||
+                  isTaskRequestPending ||
+                  pendingTaskMoveCount > 0
+                }
                 type="button"
               >
                 <span>+</span> Add Task
@@ -1369,45 +1451,71 @@ function App() {
             ))}
           </div>
           */}
-            <div className="task-board">
-              {columns.map((column) => (
-                <TaskColumn
-                  key={column.id}
-                  column={column}
-                  searchQuery={taskSearchQuery}
-                  onEdit={openEditModal}
-                  onDelete={deleteTask}
-                  isTaskActionDisabled={
-                    isTaskRequestPending || pendingTaskMoveCount > 0
-                  }
-                  draggedTaskId={draggedTaskId}
-                  dropIndicator={dropIndicator}
-                  keyboardMove={keyboardMove}
-                  isDropTarget={
-                    dropTargetColumnId === column.id ||
-                    keyboardMove?.columnId === column.id
-                  }
-                  onTaskDragStart={handleTaskDragStart}
-                  onTaskDragEnd={handleTaskDragEnd}
-                  onTaskDragOver={(taskId, event) =>
-                    handleTaskDragOver(column.id, taskId, event)
-                  }
-                  onTaskKeyDown={handleTaskKeyDown}
-                  onTaskCardRef={(taskId, element) => {
-                    const key = String(taskId);
-                    if (element) {
-                      taskCardRefs.current.set(key, element);
-                    } else {
-                      taskCardRefs.current.delete(key);
+            <div
+              className="task-board"
+              aria-busy={isInitialTaskLoadPending}
+            >
+              {isInitialTaskLoadPending ? (
+                <div
+                  className="task-board-skeleton"
+                  role="status"
+                  aria-label="Loading tasks"
+                >
+                  {taskColumns.map((column) => (
+                    <div className="task-column-skeleton" key={column.id}>
+                      <span className="skeleton-line skeleton-heading" />
+                      <span className="skeleton-line" />
+                      <span className="skeleton-line skeleton-short" />
+                      <span className="skeleton-line" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                columns.map((column) => (
+                  <TaskColumn
+                    key={column.id}
+                    column={column}
+                    searchQuery={taskSearchQuery}
+                    onEdit={openEditModal}
+                    onDelete={deleteTask}
+                    isTaskActionDisabled={
+                      !hasLoadedTasks ||
+                      isTaskRequestPending ||
+                      pendingTaskMoveCount > 0
                     }
-                  }}
-                  onColumnDragOver={(event) => handleColumnDragOver(column.id, event)}
-                  onColumnDragLeave={(event) => handleColumnDragLeave(column.id, event)}
-                  onTaskDrop={(event, targetTaskId) =>
-                    handleTaskDrop(column.id, event, targetTaskId)
-                  }
-                />
-              ))}
+                    draggedTaskId={draggedTaskId}
+                    dropIndicator={dropIndicator}
+                    keyboardMove={keyboardMove}
+                    isDropTarget={
+                      dropTargetColumnId === column.id ||
+                      keyboardMove?.columnId === column.id
+                    }
+                    onTaskDragStart={handleTaskDragStart}
+                    onTaskDragEnd={handleTaskDragEnd}
+                    onTaskDragOver={(taskId, event) =>
+                      handleTaskDragOver(column.id, taskId, event)
+                    }
+                    onTaskKeyDown={handleTaskKeyDown}
+                    onTaskCardRef={(taskId, element) => {
+                      const key = String(taskId);
+                      if (element) {
+                        taskCardRefs.current.set(key, element);
+                      } else {
+                        taskCardRefs.current.delete(key);
+                      }
+                    }}
+                    onColumnDragOver={(event) =>
+                      handleColumnDragOver(column.id, event)
+                    }
+                    onColumnDragLeave={(event) =>
+                      handleColumnDragLeave(column.id, event)
+                    }
+                    onTaskDrop={(event, targetTaskId) =>
+                      handleTaskDrop(column.id, event, targetTaskId)
+                    }
+                  />
+                ))
+              )}
             </div>
             <p id="task-keyboard-help" className="visually-hidden">
               Press Enter or Space on a task to pick it up. Use the arrow keys to

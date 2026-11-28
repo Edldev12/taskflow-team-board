@@ -31,7 +31,8 @@ describe("task persistence integration", () => {
     const user = userEvent.setup();
     let app = render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /add task/i }));
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
+    await user.click(screen.getByRole("button", { name: "+ Add Task" }));
     await user.type(
       screen.getByLabelText("Task Title *"),
       "Persistent integration task"
@@ -51,7 +52,9 @@ describe("task persistence integration", () => {
 
     app.unmount();
     app = render(<App />);
-    expect(findTask("Persistent integration task")).toBeTruthy();
+    expect(await screen.findByRole("article", {
+      name: /Persistent integration task, To Do/,
+    })).toBeTruthy();
 
     await user.click(
       within(findTask("Persistent integration task")).getByRole("button", {
@@ -73,7 +76,9 @@ describe("task persistence integration", () => {
 
     app.unmount();
     app = render(<App />);
-    expect(findTask("Updated integration task")).toBeTruthy();
+    expect(await screen.findByRole("article", {
+      name: /Updated integration task, To Do/,
+    })).toBeTruthy();
 
     vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(
@@ -95,8 +100,9 @@ describe("task persistence integration", () => {
 
     app.unmount();
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     expect(
       screen.queryByRole("article", { name: /Updated integration task/ })
     ).toBeNull();
-  });
+  }, 15_000);
 });
