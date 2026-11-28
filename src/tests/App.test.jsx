@@ -12,15 +12,49 @@ import userEvent from "@testing-library/user-event";
 import {
   createTask as createTaskApi,
   deleteTask as deleteTaskApi,
+  getTasks as getTasksApi,
   updateTask as updateTaskApi,
 } from "../api/taskApi";
+import initialTasks from "../data/tasks.json";
 import App from "../App";
 
 vi.mock("../api/taskApi", () => ({
   createTask: vi.fn(),
   deleteTask: vi.fn(),
+  getTasks: vi.fn(),
   updateTask: vi.fn(),
 }));
+
+const TEST_TASK_STORAGE_KEY = "taskflow-team-board.columns";
+const fallbackTasks = [
+  { id: 1, title: "Design landing page", label: "Design", priority: "High", status: "todo" },
+  { id: 2, title: "Review project requirements", label: "Planning", priority: "Medium", status: "todo" },
+  { id: 3, title: "Create navigation layout", label: "Frontend", priority: "Low", status: "todo" },
+  { id: 8, title: "Prepare project documentation", label: "Planning", priority: "Medium", status: "todo" },
+  { id: 4, title: "Build dashboard interface", label: "Frontend", priority: "High", status: "in-progress" },
+  { id: 5, title: "Implement responsive layout", label: "Design", priority: "Medium", status: "in-progress" },
+  { id: 9, title: "Develop task components", label: "Frontend", priority: "High", status: "in-progress" },
+  { id: 6, title: "Set up React project", label: "Development", priority: "High", status: "done" },
+  { id: 7, title: "Create project structure", label: "Planning", priority: "Low", status: "done" },
+  { id: 10, title: "Configure Vite", label: "Development", priority: "Medium", status: "done" },
+];
+
+function getTaskApiTestResponse() {
+  const saved = localStorage.getItem(TEST_TASK_STORAGE_KEY);
+  if (saved !== null) {
+    try {
+      const columns = JSON.parse(saved);
+      if (Array.isArray(columns)) {
+        return columns.flatMap((column) =>
+          column.tasks.map((task) => ({ ...task, status: column.id }))
+        );
+      }
+    } catch {
+      return fallbackTasks;
+    }
+  }
+  return fallbackTasks;
+}
 
 let originalWindowMatchMedia;
 let createdTaskId = 0;
@@ -105,6 +139,9 @@ describe("dashboard task statistics", () => {
       success: true,
       id: taskId,
     }));
+    getTasksApi.mockReset().mockImplementation(async () =>
+      getTaskApiTestResponse()
+    );
   });
 
   afterEach(() => {
@@ -118,6 +155,85 @@ describe("dashboard task statistics", () => {
       window.matchMedia = originalWindowMatchMedia;
     }
     originalWindowMatchMedia = undefined;
+  });
+
+  it("shows an accessible loading skeleton until the initial task request resolves", async () => {
+    let resolveTasks;
+    getTasksApi.mockReturnValue(
+      new Promise((resolve) => {
+        resolveTasks = resolve;
+      })
+    );
+
+    render(<App />);
+
+    expect(screen.getByRole("status", { name: "Loading tasks" })).toBeTruthy();
+    expect(document.querySelector(".task-board").getAttribute("aria-busy")).toBe(
+      "true"
+    );
+
+    await act(async () => resolveTasks(fallbackTasks));
+
+    expect(
+      await screen.findByRole("article", { name: /Design landing page, To Do/ })
+    ).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Loading tasks" })).toBeNull();
+  });
+
+  it("preserves saved tasks after an initial load failure and retries successfully", async () => {
+    const savedColumns = [
+      {
+        id: "todo",
+        title: "To Do",
+        color: "blue",
+        tasks: [
+          {
+            id: "saved-task",
+            title: "Keep my saved task",
+            label: "Saved",
+            priority: "High",
+            status: "todo",
+          },
+        ],
+      },
+      { id: "in-progress", title: "In Progress", color: "orange", tasks: [] },
+      { id: "done", title: "Done", color: "green", tasks: [] },
+    ];
+    const serializedColumns = JSON.stringify(savedColumns);
+    localStorage.setItem(TEST_TASK_STORAGE_KEY, serializedColumns);
+    getTasksApi
+      .mockRejectedValueOnce(new Error("Initial load failed."))
+      .mockImplementationOnce(async () => getTaskApiTestResponse());
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const error = await screen.findByRole("alert");
+    expect(error.textContent).toContain("Initial load failed.");
+    expect(localStorage.getItem(TEST_TASK_STORAGE_KEY)).toBe(serializedColumns);
+
+    await user.click(within(error).getByRole("button", { name: "Retry" }));
+
+    expect(
+      await screen.findByRole("article", { name: /Keep my saved task, To Do/ })
+    ).toBeTruthy();
+    expect(getTasksApi).toHaveBeenCalledTimes(2);
+    expect(
+      JSON.parse(localStorage.getItem(TEST_TASK_STORAGE_KEY))
+        .flatMap((column) => column.tasks)
+        .some((task) => task.id === "saved-task")
+    ).toBe(true);
+  });
+
+  it("uses the API seed of 20 tasks when there is no saved board", async () => {
+    getTasksApi.mockResolvedValue(initialTasks);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("article", { name: /Design landing page, To Do/ })
+    ).toBeTruthy();
+    expect(screen.getAllByRole("article")).toHaveLength(20);
   });
 
   it("shows a clear validation message and skips the API for a blank title", async () => {
@@ -215,6 +331,7 @@ describe("dashboard task statistics", () => {
 
     const user = userEvent.setup();
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     await user.click(screen.getByRole("button", { name: "Edit Design landing page" }));
     const dialog = screen.getByRole("dialog", { name: "Edit Task" });
     const title = within(dialog).getByLabelText("Task Title *");
@@ -249,6 +366,7 @@ describe("dashboard task statistics", () => {
 
     const user = userEvent.setup();
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     await user.click(screen.getByRole("button", { name: "Delete Design landing page" }));
 
     const error = await screen.findByRole("alert");
@@ -369,8 +487,9 @@ describe("dashboard task statistics", () => {
     });
   });
 
-  it("reorders tasks within a column without calling the API", () => {
+  it("reorders tasks within a column without calling the API", async () => {
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     const todoColumn = getTaskColumn("To Do");
     const [firstTask] = within(todoColumn).getAllByRole("article");
     const targetTask = within(todoColumn).getByRole("article", {
@@ -401,6 +520,7 @@ describe("dashboard task statistics", () => {
   it("supports keyboard reordering and keeps focus on the moved task", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     const firstTask = within(getTaskColumn("To Do")).getByRole("article", {
       name: /Design landing page/,
     });
@@ -422,8 +542,9 @@ describe("dashboard task statistics", () => {
     expect(updateTaskApi).not.toHaveBeenCalled();
   });
 
-  it("ignores drops for unknown tasks without changing the board", () => {
+  it("ignores drops for unknown tasks without changing the board", async () => {
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     const dataTransfer = createDataTransfer();
     dataTransfer.setData("text/plain", "missing-task");
 
@@ -450,6 +571,7 @@ describe("dashboard task statistics", () => {
       .mockResolvedValueOnce({ id: 2, status: "done" });
 
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     const todoColumn = getTaskColumn("To Do");
     const firstTask = within(todoColumn).getByRole("article", {
       name: /Design landing page/,
@@ -506,6 +628,7 @@ describe("dashboard task statistics", () => {
     );
 
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     const firstTask = within(getTaskColumn("To Do")).getByRole("article", {
       name: /Design landing page/,
     });
@@ -562,6 +685,7 @@ describe("dashboard task statistics", () => {
     );
 
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
     const todoColumn = getTaskColumn("To Do");
     dragTaskTo(
       within(todoColumn).getByRole("article", {
@@ -903,6 +1027,9 @@ describe("dashboard task statistics", () => {
     const user = userEvent.setup();
     render(<App />);
 
+    expect(
+      screen.getByRole("navigation", { name: "Primary navigation" })
+    ).toBeTruthy();
     await user.click(screen.getByRole("link", { name: /Calendar/ }));
     await user.click(screen.getByRole("link", { name: /My Tasks/ }));
 
@@ -1045,6 +1172,7 @@ describe("dashboard task statistics", () => {
     const user = userEvent.setup();
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
     const firstRender = render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
 
     const columns = JSON.parse(
       localStorage.getItem("taskflow-team-board.columns")
@@ -1145,7 +1273,7 @@ describe("dashboard task statistics", () => {
     firstRender.unmount();
     render(<App />);
     expect(
-      screen.getByRole("article", {
+      await screen.findByRole("article", {
         name: /Updated from another tab, Done/,
       })
     ).toBeTruthy();
@@ -1183,6 +1311,7 @@ describe("dashboard task statistics", () => {
     const user = userEvent.setup();
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
 
     const storedColumns = JSON.parse(
       localStorage.getItem("taskflow-team-board.columns")
@@ -1269,6 +1398,7 @@ describe("dashboard task statistics", () => {
         })
     );
     render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
 
     dragTaskTo(
       screen.getByRole("article", { name: /Design landing page, To Do/ }),
