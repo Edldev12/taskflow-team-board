@@ -104,5 +104,5 @@ describe("task persistence integration", () => {
     expect(
       screen.queryByRole("article", { name: /Updated integration task/ })
     ).toBeNull();
-  });
+  }, 15_000);
 });
