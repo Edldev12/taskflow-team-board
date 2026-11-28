@@ -209,7 +209,7 @@ describe("dashboard task statistics", () => {
     render(<App />);
 
     const error = await screen.findByRole("alert");
-    expect(error.textContent).toContain("Initial load failed.");
+    expect(within(error).getAllByText("Initial load failed.")).toHaveLength(1);
     expect(localStorage.getItem(TEST_TASK_STORAGE_KEY)).toBe(serializedColumns);
 
     await user.click(within(error).getByRole("button", { name: "Retry" }));
@@ -298,7 +298,7 @@ describe("dashboard task statistics", () => {
     await user.click(screen.getByRole("button", { name: "Create Task" }));
 
     const error = await screen.findByRole("alert");
-    expect(error.textContent).toContain("Create failed.");
+    expect(within(error).getAllByText("Create failed.")).toHaveLength(1);
     expect(
       screen.queryByRole("article", { name: /Retry this task/ })
     ).toBeNull();
