@@ -1263,50 +1263,55 @@ function App() {
             href="#dashboard"
             className={`nav-link${activePage === "dashboard" ? " active" : ""}`}
             aria-current={activePage === "dashboard" ? "page" : undefined}
+            aria-label="Dashboard"
             onClick={() => setActivePage("dashboard")}
           >
-            <span className="nav-icon">▦</span>
-            Dashboard
+            <span className="nav-icon" aria-hidden="true">▦</span>
+            <span className="nav-label">Dashboard</span>
           </a>
 
           <a
             href="#my-tasks"
             className={`nav-link${activePage === "my-tasks" ? " active" : ""}`}
             aria-current={activePage === "my-tasks" ? "page" : undefined}
+            aria-label="My Tasks"
             onClick={() => setActivePage("my-tasks")}
           >
-            <span className="nav-icon">☑</span>
-            My Tasks
+            <span className="nav-icon" aria-hidden="true">☑</span>
+            <span className="nav-label">My Tasks</span>
           </a>
 
           <a
             href="#calendar"
             className={`nav-link${activePage === "calendar" ? " active" : ""}`}
             aria-current={activePage === "calendar" ? "page" : undefined}
+            aria-label="Calendar"
             onClick={() => setActivePage("calendar")}
           >
-            <span className="nav-icon">▣</span>
-            Calendar
+            <span className="nav-icon" aria-hidden="true">▣</span>
+            <span className="nav-label">Calendar</span>
           </a>
 
           <a
             href="#settings"
             className={`nav-link${activePage === "settings" ? " active" : ""}`}
             aria-current={activePage === "settings" ? "page" : undefined}
+            aria-label="Settings"
             onClick={() => setActivePage("settings")}
           >
-            <span className="nav-icon">⚙</span>
-            Settings
+            <span className="nav-icon" aria-hidden="true">⚙</span>
+            <span className="nav-label">Settings</span>
           </a>
 
           <a
             href="#help"
             className={`nav-link${activePage === "help" ? " active" : ""}`}
             aria-current={activePage === "help" ? "page" : undefined}
+            aria-label="Help"
             onClick={() => setActivePage("help")}
           >
-            <span className="nav-icon">?</span>
-            Help
+            <span className="nav-icon" aria-hidden="true">?</span>
+            <span className="nav-label">Help</span>
           </a>
 
           <div className="sidebar-divider"></div>
@@ -1315,10 +1320,11 @@ function App() {
             href="#your-progress"
             className={`nav-link${activePage === "progress" ? " active" : ""}`}
             aria-current={activePage === "progress" ? "page" : undefined}
+            aria-label="Your Progress"
             onClick={() => setActivePage("progress")}
           >
-            <span className="nav-icon">◷</span>
-            Your Progress
+            <span className="nav-icon" aria-hidden="true">◷</span>
+            <span className="nav-label">Your Progress</span>
           </a>
         </nav>
 
