@@ -1,5 +1,11 @@
 # TaskFlow Team Board
 
+## Live Demo
+
+**Try TaskFlow:** [Open the live application](https://taskflow-team-board-virid.vercel.app/)
+
+TaskFlow is deployed on Vercel. You can explore the Kanban board, manage tasks, use filters, and switch between themes.
+
 TaskFlow is a responsive task-management application built with React and Vite. It helps users organize work through a Kanban board, personal task list, and calendar.
 
 The application supports task creation, editing, deletion, drag-and-drop movement, keyboard-accessible interactions, search and filtering, theme preferences, and persistent browser storage.
@@ -43,6 +49,20 @@ The application supports task creation, editing, deletion, drag-and-drop movemen
 - Simulate occasional request failures.
 - Display error messages and retry options where supported.
 - Handle task movement optimistically and restore the previous position when a move request fails.
+
+## Screenshots
+
+### Desktop
+
+| Light Mode | Dark Mode |
+|---|---|
+| ![Desktop Light](public/screenshots/desktop-light.png) | ![Desktop Dark](public/screenshots/desktop-dark.png) |
+
+### Mobile
+
+| Light Mode | Dark Mode |
+|---|---|
+| ![Mobile Light](public/screenshots/mobile-light.jpg) | ![Mobile Dark](public/screenshots/mobile-dark.jpg) |
 
 ## Technologies
 
@@ -154,14 +174,13 @@ The test suite covers:
 ### Verified Test Results
 
 - **4 test files passed**
-- **59 tests passed**
+- **62 tests passed**
 - **0 test failures**
 
 Run the tests using:
 
 ```bash
 npm test
-```
 
 ## Mock API
 
@@ -205,13 +224,18 @@ The task API also reads and persists task changes using the shared task storage,
 
 A browser `storage` event listener synchronizes task changes between open tabs on the same origin.
 
-### Current Integration Limitation
 
-The application restores its initial board synchronously from local storage or fallback task data instead of calling `getTasks()` during startup.
+### Initial Loading and Error Handling
 
-As a result, the initial board does not currently use an API-based loading skeleton, initial API error state, or initial-load retry flow.
+The application loads tasks through the simulated API using `getTasks()` during startup.
 
-The mock API and local storage do not provide real server-side synchronization, authentication, or multi-user collaboration.
+- Displays an accessible loading skeleton while the initial request is pending.
+- Shows an error message if the initial request fails.
+- Provides a Retry action to attempt loading tasks again.
+- Uses loading state and request cleanup to handle the initial request lifecycle.
+
+The application still uses a mock API and browser local storage rather than a real backend. It does not provide server-side synchronization, authentication, or multi-user collaboration.
+
 
 ## Technical Decisions
 
@@ -247,19 +271,19 @@ The production build was tested using Chrome Lighthouse 13.5.0.
 
 | Category | Score |
 |---|---:|
-| Performance | 99 |
+| Performance | 91-99 (varied across runs) |
 | Accessibility | 100 |
 | Best Practices | 100 |
-| SEO | 82 |
+| SEO | 82-90 (varied across runs) |
 
 ### Desktop Lighthouse Results
 
 | Category | Score |
 |---|---:|
-| Performance | 100 |
+| Performance | 85–90+ (varied across runs) |
 | Accessibility | 100 |
 | Best Practices | 100 |
-| SEO | 82 |
+| SEO | 90 |
 
 ### Production Build
 
@@ -271,15 +295,14 @@ npm run build
 
 Verified build output:
 
-- JavaScript: approximately 323.93 kB (96.40 kB gzipped).
-- CSS: approximately 64.63 kB (10.73 kB gzipped).
-- HTML: approximately 1.46 kB (0.65 kB gzipped).
+- JavaScript: approximately 325.78 kB (96.81 kB gzipped).
+- CSS: approximately 66.19 kB (11.06 kB gzipped).
+- HTML: approximately 1.50 kB (0.66 kB gzipped).
 
 These Lighthouse results are measurements from the tested local production preview. Results may vary depending on browser, device, and network conditions.
 
 ## Known Limitations and Future Improvements
 
-- Add an initial API-driven loading state with a loading skeleton and retry behavior.
 - Consider integrating a real backend and database.
 - Add authentication and multi-user collaboration.
 - Improve server-side synchronization and conflict handling.
@@ -291,7 +314,7 @@ These Lighthouse results are measurements from the tested local production previ
 
 AI assistance was used during development for implementation guidance, debugging, code review, testing support, and documentation.
 
-A teammate also contributed to the project through the API-related implementation merged in pull request #25.
+A teammate contributed to the API-related implementation merged in pull request #25, with approval from the internship challenge organizer.
 
 The project author is responsible for understanding, reviewing, testing, and explaining the submitted application. Contributions from other people and AI assistance should be described accurately when presenting or submitting the project.
 
