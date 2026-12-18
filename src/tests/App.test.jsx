@@ -1284,7 +1284,7 @@ describe("dashboard task statistics", () => {
       tasks: [...invalidColumns[0].tasks, updatedColumns[2].tasks[0]],
     };
     const invalidSerializedColumns = JSON.stringify(invalidColumns);
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => { });
     localStorage.setItem(
       "taskflow-team-board.columns",
       invalidSerializedColumns
@@ -1637,6 +1637,9 @@ describe("dashboard task statistics", () => {
   });
 
   it("assigns missing due dates by status and displays tasks on their saved dates", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 14, 12, 0, 0));
+
     const user = userEvent.setup();
     const now = new Date();
     const year = now.getFullYear();
@@ -1679,10 +1682,10 @@ describe("dashboard task statistics", () => {
       name: dateLabel(15),
     });
     expect(within(firstDateCell).getByText("Due task one")).toBeTruthy();
-    expect(within(firstDateCell).getByText("Due task two")).toBeTruthy();
+    expect(within(firstDateCell).queryByText("Due task two")).toBeNull();
     expect(within(firstDateCell).queryByText("Due task three")).toBeNull();
     const showMoreButton = within(firstDateCell).getByRole("button", {
-      name: `Show 1 more task for ${dateLabel(15)}`,
+      name: `Show 3 more tasks for ${dateLabel(15)}`,
     });
     expect(showMoreButton.getAttribute("aria-expanded")).toBe("false");
     expect(
@@ -1745,16 +1748,39 @@ describe("dashboard task statistics", () => {
     const automaticallyDatedDate = new Date(
       `${automaticallyDatedTask.dueDate}T12:00:00`
     );
-    const autoDateCell = within(calendarTable).getByRole("cell", {
-      name: new Intl.DateTimeFormat(undefined, {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }).format(automaticallyDatedDate),
+    const automaticallyDatedDateLabel = new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }).format(automaticallyDatedDate);
+
+    const automaticallyDatedCell = within(calendarTable).getByRole("cell", {
+      name: automaticallyDatedDateLabel,
     });
+    await user.click(
+      within(selectedDayPanel).getByRole("button", {
+        name: "Close selected date",
+      })
+    );
+    await user.click(
+      within(automaticallyDatedCell).getByRole("button", {
+        name: new RegExp(`^Select ${automaticallyDatedDateLabel}`),
+      })
+    );
     expect(
-      within(autoDateCell).getByText("Automatically dated task")
+      within(automaticallyDatedCell)
+        .getByRole("button", {
+          name: new RegExp(`^Select ${automaticallyDatedDateLabel}`),
+        })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+    const automaticallyDatedDayPanel = screen.getByRole("region", {
+      name: `Tasks for ${automaticallyDatedDateLabel}`,
+    });
+
+    expect(
+      within(automaticallyDatedDayPanel).getByText("Automatically dated task")
     ).toBeTruthy();
 
     await user.click(screen.getByRole("link", { name: /Dashboard/ }));

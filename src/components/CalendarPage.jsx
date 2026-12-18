@@ -55,9 +55,8 @@ function CalendarTaskButton({ task, date, compact = false, onSelect }) {
 
   return (
     <button
-      className={`calendar-task calendar-task--${status}${
-        compact ? "" : " calendar-task-expanded"
-      }`}
+      className={`calendar-task calendar-task--${status}${compact ? "" : " calendar-task-expanded"
+        }`}
       type="button"
       aria-label={`${task.title}, ${statusLabel}, ${task.priority} priority, due ${date}. View task details`}
       aria-haspopup="dialog"
@@ -193,223 +192,222 @@ function CalendarPage({ columns, onEditTask, isEditModalOpen }) {
 
   return (
     <>
-    <section
-      className="dashboard-content calendar-page"
-      aria-labelledby="calendar-page-title"
-    >
-      <header className="dashboard-heading">
-        <div>
-          <h1 id="calendar-page-title" ref={headingRef} tabIndex="-1">
-            Calendar
-          </h1>
-          <p>View dates across the month.</p>
-        </div>
-      </header>
-
       <section
-        className="monthly-calendar"
-        aria-label={`Calendar for ${monthLabel}`}
+        className="dashboard-content calendar-page"
+        aria-labelledby="calendar-page-title"
       >
-        <div className="calendar-toolbar">
-          <h2 aria-live="polite">{monthLabel}</h2>
-          <div className="calendar-month-controls" aria-label="Change month">
-            <button
-              type="button"
-              className="calendar-month-button"
-              aria-label="Previous month"
-              onClick={() => changeMonth(-1)}
-            >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="calendar-today-button"
-              onClick={goToToday}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              className="calendar-month-button"
-              aria-label="Next month"
-              onClick={() => changeMonth(1)}
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
+        <header className="dashboard-heading">
+          <div>
+            <h1 id="calendar-page-title" ref={headingRef} tabIndex="-1">
+              Calendar
+            </h1>
+            <p>View dates across the month.</p>
           </div>
-        </div>
+        </header>
 
-        <div className="calendar-table-wrapper">
-          <table
-            className={`calendar-table${hasVisibleDueTasks ? " has-due-tasks" : ""}`}
-            aria-label={`${monthLabel} calendar`}
-          >
-            <thead>
-              <tr>
-                {weekdays.map((weekday) => (
-                  <th scope="col" aria-label={weekday} key={weekday}>
-                    <span className="calendar-weekday-full">{weekday}</span>
-                    <span className="calendar-weekday-short" aria-hidden="true">
-                      {weekday.slice(0, 3)}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: 6 }, (_, weekIndex) => (
-                <tr key={weekIndex}>
-                  {dates
-                    .slice(weekIndex * 7, weekIndex * 7 + 7)
-                    .map((date) => {
-                      const isCurrentMonth =
-                        date.getMonth() === displayedMonth.getMonth();
-                      const dateTimeValue = getDateTimeValue(date);
-                      const isToday = dateTimeValue === todayDate;
-                      const accessibleDate = formatAccessibleDate(date);
-                      const dueDateTasks = tasksByDueDate.get(dateTimeValue) || [];
-                      const visibleTasks = dueDateTasks.slice(
-                        0,
-                        MAX_VISIBLE_TASKS_PER_DAY
-                      );
-                      const remainingTasks = dueDateTasks.slice(
-                        MAX_VISIBLE_TASKS_PER_DAY
-                      );
-
-                      return (
-                        <td
-                          className={[
-                            "calendar-day",
-                            isCurrentMonth ? "" : "is-outside-month",
-                            isToday ? "is-today" : "",
-                            selectedDate === dateTimeValue ? "is-selected" : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" ")}
-                          aria-label={accessibleDate}
-                          aria-current={isToday ? "date" : undefined}
-                          key={getDateTimeValue(date)}
-                        >
-                          <button
-                            className="calendar-day-select"
-                            type="button"
-                            aria-label={`Select ${accessibleDate}${
-                              dueDateTasks.length
-                                ? `, ${dueDateTasks.length} tasks`
-                                : ""
-                            }`}
-                            aria-pressed={selectedDate === dateTimeValue}
-                            onClick={() =>
-                              setSelectedDate((currentDate) =>
-                                currentDate === dateTimeValue
-                                  ? null
-                                  : dateTimeValue
-                              )
-                            }
-                          >
-                            <time dateTime={dateTimeValue}>
-                              {date.getDate()}
-                            </time>
-                          </button>
-                          {dueDateTasks.length > 0 && (
-                            <ul
-                              className="calendar-task-list"
-                              aria-label={`Tasks due ${accessibleDate}`}
-                            >
-                              {visibleTasks.map((task) => (
-                                <li key={task.id}>
-                                  <CalendarTaskButton
-                                    task={task}
-                                    date={dateTimeValue}
-                                    onSelect={(selected) =>
-                                      setSelectedTaskId(selected.id)
-                                    }
-                                  />
-                                </li>
-                              ))}
-                              {remainingTasks.length > 0 && (
-                                <li>
-                                  <button
-                                    className="calendar-task-more"
-                                    type="button"
-                                    aria-label={`Show ${remainingTasks.length} more ${
-                                      remainingTasks.length === 1 ? "task" : "tasks"
-                                    } for ${accessibleDate}`}
-                                    aria-expanded={
-                                      selectedDate === dateTimeValue
-                                    }
-                                    onClick={() =>
-                                      setSelectedDate(dateTimeValue)
-                                    }
-                                    title={remainingTasks
-                                      .map((task) => task.title)
-                                      .join(", ")}
-                                  >
-                                    + {remainingTasks.length} more
-                                  </button>
-                                </li>
-                              )}
-                            </ul>
-                          )}
-                        </td>
-                      );
-                    })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      {selectedDate && (
         <section
-          ref={selectedDayRef}
-          className="calendar-selected-day"
-          aria-labelledby="calendar-selected-day-title"
-          aria-live="polite"
+          className="monthly-calendar"
+          aria-label={`Calendar for ${monthLabel}`}
         >
-          <header className="calendar-selected-day-header">
-            <h2 id="calendar-selected-day-title">
-              Tasks for {selectedDateLabel}
-            </h2>
-            <button
-              type="button"
-              className="calendar-selected-day-close"
-              onClick={() => setSelectedDate(null)}
-              aria-label="Close selected date"
+          <div className="calendar-toolbar">
+            <h2 aria-live="polite">{monthLabel}</h2>
+            <div className="calendar-month-controls" aria-label="Change month">
+              <button
+                type="button"
+                className="calendar-month-button"
+                aria-label="Previous month"
+                onClick={() => changeMonth(-1)}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="calendar-today-button"
+                onClick={goToToday}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                className="calendar-month-button"
+                aria-label="Next month"
+                onClick={() => changeMonth(1)}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="calendar-table-wrapper">
+            <table
+              className={`calendar-table${hasVisibleDueTasks ? " has-due-tasks" : ""}`}
+              aria-label={`${monthLabel} calendar`}
             >
-              Close
-            </button>
-          </header>
-          {selectedDateTasks.length > 0 ? (
-            <ul className="calendar-selected-day-list">
-              {selectedDateTasks.map((task) => (
-                <li key={task.id}>
-                  <CalendarTaskButton
-                    task={task}
-                    date={selectedDate}
-                    compact={false}
-                    onSelect={(selected) => setSelectedTaskId(selected.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="calendar-selected-day-empty">
-              No tasks are scheduled for this date.
-            </p>
-          )}
+              <thead>
+                <tr>
+                  {weekdays.map((weekday) => (
+                    <th scope="col" aria-label={weekday} key={weekday}>
+                      <span className="calendar-weekday-full">{weekday}</span>
+                      <span className="calendar-weekday-short" aria-hidden="true">
+                        {weekday.slice(0, 3)}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: 6 }, (_, weekIndex) => (
+                  <tr key={weekIndex}>
+                    {dates
+                      .slice(weekIndex * 7, weekIndex * 7 + 7)
+                      .map((date) => {
+                        const isCurrentMonth =
+                          date.getMonth() === displayedMonth.getMonth();
+                        const dateTimeValue = getDateTimeValue(date);
+                        const isToday = dateTimeValue === todayDate;
+                        const accessibleDate = formatAccessibleDate(date);
+                        const dueDateTasks = tasksByDueDate.get(dateTimeValue) || [];
+                        const visibleTasks = dueDateTasks.slice(
+                          0,
+                          MAX_VISIBLE_TASKS_PER_DAY
+                        );
+                        const remainingTasks = dueDateTasks.slice(
+                          MAX_VISIBLE_TASKS_PER_DAY
+                        );
+
+                        return (
+                          <td
+                            className={[
+                              "calendar-day",
+                              isCurrentMonth ? "" : "is-outside-month",
+                              isToday ? "is-today" : "",
+                              selectedDate === dateTimeValue ? "is-selected" : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                            aria-label={accessibleDate}
+                            aria-current={isToday ? "date" : undefined}
+                            key={getDateTimeValue(date)}
+                          >
+                            <button
+                              className="calendar-day-select"
+                              type="button"
+                              aria-label={`Select ${accessibleDate}${dueDateTasks.length
+                                  ? `, ${dueDateTasks.length} tasks`
+                                  : ""
+                                }`}
+                              aria-pressed={selectedDate === dateTimeValue}
+                              onClick={() =>
+                                setSelectedDate((currentDate) =>
+                                  currentDate === dateTimeValue
+                                    ? null
+                                    : dateTimeValue
+                                )
+                              }
+                            >
+                              <time dateTime={dateTimeValue}>
+                                {date.getDate()}
+                              </time>
+                            </button>
+                            {dueDateTasks.length > 0 && (
+                              <ul
+                                className="calendar-task-list"
+                                aria-label={`Tasks due ${accessibleDate}`}
+                              >
+                                {visibleTasks.map((task) => (
+                                  <li key={task.id}>
+                                    <CalendarTaskButton
+                                      task={task}
+                                      date={dateTimeValue}
+                                      onSelect={(selected) =>
+                                        setSelectedTaskId(selected.id)
+                                      }
+                                    />
+                                  </li>
+                                ))}
+                                {remainingTasks.length > 0 && (
+                                  <li>
+                                    <button
+                                      className="calendar-task-more"
+                                      type="button"
+                                      aria-label={`Show ${remainingTasks.length} more ${remainingTasks.length === 1 ? "task" : "tasks"
+                                        } for ${accessibleDate}`}
+                                      aria-expanded={
+                                        selectedDate === dateTimeValue
+                                      }
+                                      onClick={() =>
+                                        setSelectedDate(dateTimeValue)
+                                      }
+                                      title={remainingTasks
+                                        .map((task) => task.title)
+                                        .join(", ")}
+                                    >
+                                      + {remainingTasks.length} more
+                                    </button>
+                                  </li>
+                                )}
+                              </ul>
+                            )}
+                          </td>
+                        );
+                      })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
+        {selectedDate && (
+          <section
+            ref={selectedDayRef}
+            className="calendar-selected-day"
+            role="region"
+            aria-labelledby="calendar-selected-day-title"
+            aria-live="polite"
+          >
+            <header className="calendar-selected-day-header">
+              <h2 id="calendar-selected-day-title">
+                Tasks for {selectedDateLabel}
+              </h2>
+              <button
+                type="button"
+                className="calendar-selected-day-close"
+                onClick={() => setSelectedDate(null)}
+                aria-label="Close selected date"
+              >
+                Close
+              </button>
+            </header>
+            {selectedDateTasks.length > 0 ? (
+              <ul className="calendar-selected-day-list">
+                {selectedDateTasks.map((task) => (
+                  <li key={task.id}>
+                    <CalendarTaskButton
+                      task={task}
+                      date={selectedDate}
+                      compact={false}
+                      onSelect={(selected) => setSelectedTaskId(selected.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="calendar-selected-day-empty">
+                No tasks are scheduled for this date.
+              </p>
+            )}
+          </section>
+        )}
+      </section>
+      {selectedTask && (
+        <CalendarTaskDetails
+          task={selectedTask}
+          onClose={closeTaskDetails}
+          onEdit={onEditTask}
+          isEditModalOpen={isEditModalOpen}
+          fallbackFocusRef={headingRef}
+        />
       )}
-    </section>
-    {selectedTask && (
-      <CalendarTaskDetails
-        task={selectedTask}
-        onClose={closeTaskDetails}
-        onEdit={onEditTask}
-        isEditModalOpen={isEditModalOpen}
-        fallbackFocusRef={headingRef}
-      />
-    )}
     </>
   );
 }
