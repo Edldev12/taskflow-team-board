@@ -1,14 +1,9 @@
 import initialTasks from "../data/tasks.json";
 import { TASK_STORAGE_KEY } from "../utils/taskStorage";
+import { taskColumns } from "../utils/taskBoard";
 
 const DELAY = 600;
 const FAILURE_RATE = 0.1;
-
-const taskColumns = [
-  { id: "todo", title: "To Do", color: "blue" },
-  { id: "in-progress", title: "In Progress", color: "orange" },
-  { id: "done", title: "Done", color: "green" },
-];
 
 function simulateRequest() {
   return new Promise((resolve, reject) => {
