@@ -14,6 +14,7 @@ import TaskColumn from "./components/TaskColumn";
 import YourProgressPage from "./components/YourProgressPage";
 import "./App.css";
 import TaskModal from "./components/TaskModal";
+import DeleteConfirmationDialog from "./components/DeleteConfirmationDialog";
 import {
   loadApplicationPreferences,
   saveApplicationPreferences,
@@ -407,6 +408,8 @@ function App() {
   const retryTaskRequestRef = useRef(null);
   const columnsRef = useRef(columns);
   const [selectedTask, setSelectedTask] = useState(null);
+  const [pendingDeleteTask, setPendingDeleteTask] = useState(null);
+  const deleteTriggerRef = useRef(null);
   const taskStats = useMemo(() => {
     const counts = columns.reduce(
       (stats, column) => {
@@ -541,7 +544,14 @@ function App() {
   );
 
   useEffect(() => {
-    saveTasks(columns);
+    if (!saveTasks(columns)) {
+      const timeoutId = window.setTimeout(() => {
+        setTaskApiError(
+          "Changes could not be saved locally. Please try again."
+        );
+      }, 0);
+      return () => window.clearTimeout(timeoutId);
+    }
   }, [columns]);
 
   useEffect(() => {
@@ -675,7 +685,8 @@ function App() {
     request,
     onSuccess,
     loadingMessage,
-    successMessage
+    successMessage,
+    fallbackErrorMessage = "The task request failed. Please try again."
   ) {
     if (
       taskRequestPendingRef.current ||
@@ -692,17 +703,25 @@ function App() {
     try {
       response = await request();
     } catch (error) {
+      console.error("Task API request failed.", error);
+      const detail =
+        error instanceof Error ? error.message.trim() : "";
+      const safeDetail =
+        detail &&
+        detail.length <= 200 &&
+        !/password|token|authorization|stack trace/i.test(detail)
+          ? detail
+          : "";
       setTaskApiError(
-        error instanceof Error && error.message
-          ? error.message
-          : "The task request failed. Please try again."
+        safeDetail || fallbackErrorMessage
       );
       retryTaskRequestRef.current = () => {
         void runTaskRequest(
           request,
           onSuccess,
           loadingMessage,
-          successMessage
+          successMessage,
+          fallbackErrorMessage
         );
       };
       return false;
@@ -797,38 +816,50 @@ function App() {
       request,
       onSuccess,
       editingTask ? "Saving task..." : "Creating task...",
-      editingTask ? "Task updated." : "Task created."
+      editingTask ? "Task updated." : "Task created.",
+      editingTask
+        ? "Unable to save changes. Please try again."
+        : "Unable to create the task. Please try again."
     );
   }
 
-  function deleteTask(taskId) {
+  function deleteTask(taskId, triggerElement) {
     if (taskRequestPendingRef.current || taskMoveQueuesRef.current.size > 0) return;
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this task?"
-    );
-
-    if (!confirmed) return;
-
     const deletedTask = columnsRef.current
       .flatMap((column) => column.tasks)
       .find((task) => String(task.id) === String(taskId));
     if (!deletedTask) return;
 
+    deleteTriggerRef.current = triggerElement;
+    setPendingDeleteTask(deletedTask);
+  }
+
+  function cancelDeleteTask() {
+    if (taskRequestPendingRef.current) return;
+    setPendingDeleteTask(null);
+  }
+
+  function confirmDeleteTask() {
+    if (!pendingDeleteTask || taskRequestPendingRef.current) return;
+    const deletedTask = pendingDeleteTask;
+    setPendingDeleteTask(null);
+
     void runTaskRequest(
-      () => deleteTaskRequest(taskId),
+      () => deleteTaskRequest(deletedTask.id),
       () => {
         setColumns((previousColumns) =>
           previousColumns.map((column) => ({
             ...column,
             tasks: column.tasks.filter(
-              (task) => String(task.id) !== String(taskId)
+              (task) => String(task.id) !== String(deletedTask.id)
             ),
           }))
         );
         addNotification(`Task deleted: ${deletedTask.title}.`);
       },
       "Deleting task...",
-      "Task deleted."
+      "Task deleted.",
+      "Unable to delete the task. Please try again."
     );
   }
 
@@ -1442,6 +1473,16 @@ function App() {
             task={selectedTask}
             defaultDueDate={defaultTaskDueDate}
             returnFocusRef={returnFocusRef}
+          />
+        )}
+        {pendingDeleteTask && (
+          <DeleteConfirmationDialog
+            task={pendingDeleteTask}
+            isOpen={Boolean(pendingDeleteTask)}
+            isDeleting={isTaskRequestPending}
+            returnFocusRef={deleteTriggerRef}
+            onCancel={cancelDeleteTask}
+            onConfirm={confirmDeleteTask}
           />
         )}
       </main>

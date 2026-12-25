@@ -84,7 +84,7 @@ const deleteSteps = [
   {
     title: "Confirm your choice",
     description:
-      "In the confirmation dialog, choose OK to remove the task or Cancel to keep it.",
+      "In the confirmation dialog, choose Delete to remove the task or Cancel to keep it. You can also press Escape to close it.",
   },
 ];
 

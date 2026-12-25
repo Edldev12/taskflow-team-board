@@ -75,11 +75,16 @@ describe("task persistence integration", () => {
     app = render(<App />);
     expect(findTask("Updated integration task")).toBeTruthy();
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(
       within(findTask("Updated integration task")).getByRole("button", {
         name: "Delete Updated integration task",
       })
+    );
+    await user.click(
+      within(screen.getByRole("alertdialog", { name: "Delete task?" })).getByRole(
+        "button",
+        { name: "Delete" }
+      )
     );
     await completeRequest();
 

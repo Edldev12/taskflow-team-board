@@ -241,15 +241,36 @@ describe("dashboard task statistics", () => {
     expect(updateTaskApi.mock.calls[1][0]).toBe(1);
   });
 
+  it("cancels deletion with Escape and restores focus to the delete button", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const deleteButton = screen.getByRole("button", {
+      name: "Delete Design landing page",
+    });
+
+    await user.click(deleteButton);
+    const confirmation = screen.getByRole("alertdialog", {
+      name: "Delete task?",
+    });
+    expect(document.activeElement).toBe(
+      within(confirmation).getByRole("button", { name: "Cancel" })
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.activeElement).toBe(deleteButton);
+    expect(deleteTaskApi).not.toHaveBeenCalled();
+  });
+
   it("preserves a task after delete failure and removes it on retry", async () => {
     deleteTaskApi
       .mockRejectedValueOnce(new Error("Delete failed."))
       .mockImplementationOnce(async (taskId) => ({ success: true, id: taskId }));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Delete Design landing page" }));
+    const confirmation = screen.getByRole("alertdialog", { name: "Delete task?" });
+    await user.click(within(confirmation).getByRole("button", { name: "Delete" }));
 
     const error = await screen.findByRole("alert");
     expect(error.textContent).toContain("Delete failed.");
@@ -294,8 +315,13 @@ describe("dashboard task statistics", () => {
       percentage: 27,
     });
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(screen.getByRole("button", { name: "Delete Design landing page" }));
+    await user.click(
+      within(screen.getByRole("alertdialog", { name: "Delete task?" })).getByRole(
+        "button",
+        { name: "Delete" }
+      )
+    );
 
     await checkProgressAndReturnToDashboard(user, {
       total: 10,
@@ -925,7 +951,6 @@ describe("dashboard task statistics", () => {
 
   it("shows all shared tasks and reflects create, edit, and delete changes", async () => {
     const user = userEvent.setup();
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<App />);
 
     await user.click(screen.getByRole("link", { name: /My Tasks/ }));
@@ -1015,7 +1040,15 @@ describe("dashboard task statistics", () => {
         name: "Delete Updated My Tasks item",
       })
     );
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    const cancelConfirmation = screen.getByRole("alertdialog", {
+      name: "Delete task?",
+    });
+    expect(
+      within(cancelConfirmation).getByText(/Updated My Tasks item/)
+    ).toBeTruthy();
+    await user.click(
+      within(cancelConfirmation).getByRole("button", { name: "Cancel" })
+    );
     expect(deleteTaskApi).not.toHaveBeenCalled();
     expect(
       within(myTasksPage).getByRole("article", {
@@ -1023,13 +1056,17 @@ describe("dashboard task statistics", () => {
       })
     ).toBeTruthy();
 
-    confirmSpy.mockReturnValue(true);
     await user.click(
       within(myTasksPage).getByRole("button", {
         name: "Delete Updated My Tasks item",
       })
     );
-    expect(confirmSpy).toHaveBeenCalledTimes(2);
+    await user.click(
+      within(screen.getByRole("alertdialog", { name: "Delete task?" })).getByRole(
+        "button",
+        { name: "Delete" }
+      )
+    );
     expect(deleteTaskApi).toHaveBeenCalledWith("created-1");
     expect(
       within(myTasksPage).getByRole("group", { name: "Total Tasks" }).textContent
@@ -1181,7 +1218,6 @@ describe("dashboard task statistics", () => {
 
   it("reflects board moves and deletions in My Tasks and Calendar", async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<App />);
 
     const storedColumns = JSON.parse(
@@ -1233,6 +1269,12 @@ describe("dashboard task statistics", () => {
     await user.click(screen.getByRole("link", { name: /My Tasks/ }));
     await user.click(
       screen.getByRole("button", { name: "Delete Design landing page" })
+    );
+    await user.click(
+      within(screen.getByRole("alertdialog", { name: "Delete task?" })).getByRole(
+        "button",
+        { name: "Delete" }
+      )
     );
     expect(deleteTaskApi).toHaveBeenCalledWith(1);
     expect(
@@ -1913,7 +1955,7 @@ describe("dashboard task statistics", () => {
     ).toBeTruthy();
     expect(screen.getByText(/free text/i)).toBeTruthy();
     expect(screen.getByText(/Status is not selected in the creation form/i)).toBeTruthy();
-    expect(screen.getByText(/choose OK to remove the task or Cancel to keep it/i)).toBeTruthy();
+    expect(screen.getByText(/choose Delete to remove the task or Cancel to keep it/i)).toBeTruthy();
     expect(screen.getByText(/Deletion has no undo in this app/i)).toBeTruthy();
     expect(screen.getByText(/If a drop is not accepted, the task stays where it was/i)).toBeTruthy();
     expect(screen.getByText(/Reorder tasks in a column/i)).toBeTruthy();
