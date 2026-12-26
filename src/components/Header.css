@@ -278,6 +278,7 @@
 }
 @media (max-width: 650px) {
   .top-header {
+    position: relative;
     width: 100%;
     min-width: 0;
     flex-wrap: wrap;
@@ -291,25 +292,32 @@
   }
 
   .header-actions {
-    width: 100%;
+    position: absolute;
+    top: -68px;
+    right: 14px;
+    width: auto;
     justify-content: flex-end;
-    gap: 16px;
+    gap: 4px;
+  }
+
+  .header-theme-controls {
+    gap: 2px;
+    padding: 3px;
   }
 
   .header-theme-button {
-    width: 31px;
-    height: 31px;
+    width: 25px;
+    height: 25px;
   }
 
   .notification-button {
-    width: 34px;
-    height: 34px;
-    font-size: 21px;
+    width: 30px;
+    height: 30px;
   }
 
   .header-profile .profile-avatar {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     font-size: 12px;
   }
 }
