@@ -169,6 +169,7 @@
 
 .cancel-button:hover,
 .save-button:hover,
+.delete-confirm-button:hover,
 .modal-close:hover {
   filter: brightness(0.95);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import "./TaskModal.css";
 
 function DeleteConfirmationDialog({
@@ -6,37 +6,62 @@ function DeleteConfirmationDialog({
   isOpen,
   isDeleting,
   returnFocusRef,
+  fallbackFocusRef,
+  errorMessage = "",
   onCancel,
   onConfirm,
+  onRetry,
 }) {
   const dialogRef = useRef(null);
+  const onCancelRef = useRef(onCancel);
+  const isDeletingRef = useRef(isDeleting);
+
+  useLayoutEffect(() => {
+    onCancelRef.current = onCancel;
+    isDeletingRef.current = isDeleting;
+  }, [isDeleting, onCancel]);
 
   useEffect(() => {
     if (!isOpen) return;
 
     const dialog = dialogRef.current;
+    if (!dialog) return;
     const elementToRestore = returnFocusRef?.current;
-    const focusableElements = dialog.querySelectorAll(
-      'button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'
-    );
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements[focusableElements.length - 1];
-
-    firstElement?.focus();
+    const fallbackElement = fallbackFocusRef?.current;
+    dialog.querySelector("button:not(:disabled)")?.focus();
 
     function handleKeyDown(event) {
-      if (event.key === "Escape" && !isDeleting) {
+      if (event.key === "Escape" && !isDeletingRef.current) {
         event.preventDefault();
-        onCancel();
+        onCancelRef.current();
       }
 
       if (event.key === "Tab") {
-        if (event.shiftKey && document.activeElement === firstElement) {
+        const focusableElements = dialog.querySelectorAll(
+          "button:not(:disabled)"
+        );
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (!firstElement) {
           event.preventDefault();
-          lastElement?.focus();
-        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          dialog.focus();
+        } else if (
+          event.shiftKey &&
+          (document.activeElement === firstElement ||
+            document.activeElement === dialog ||
+            !dialog.contains(document.activeElement))
+        ) {
           event.preventDefault();
-          firstElement?.focus();
+          lastElement.focus();
+        } else if (
+          !event.shiftKey &&
+          (document.activeElement === lastElement ||
+            document.activeElement === dialog ||
+            !dialog.contains(document.activeElement))
+        ) {
+          event.preventDefault();
+          firstElement.focus();
         }
       }
     }
@@ -44,9 +69,17 @@ function DeleteConfirmationDialog({
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      elementToRestore?.focus();
+      if (elementToRestore?.isConnected) {
+        elementToRestore.focus();
+      } else {
+        fallbackElement?.focus();
+      }
     };
-  }, [isOpen, isDeleting, onCancel, returnFocusRef]);
+  }, [fallbackFocusRef, isOpen, returnFocusRef]);
+
+  useEffect(() => {
+    if (isOpen && isDeleting) dialogRef.current?.focus();
+  }, [isDeleting, isOpen]);
 
   if (!isOpen || !task) return null;
 
@@ -61,9 +94,15 @@ function DeleteConfirmationDialog({
         ref={dialogRef}
         className="task-modal delete-confirmation-modal"
         role="alertdialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="delete-confirmation-title"
-        aria-describedby="delete-confirmation-description"
+        aria-describedby={
+          errorMessage
+            ? "delete-confirmation-description delete-confirmation-error"
+            : "delete-confirmation-description"
+        }
+        aria-busy={isDeleting || undefined}
       >
         <div className="modal-header">
           <h2 id="delete-confirmation-title">Delete task?</h2>
@@ -72,6 +111,15 @@ function DeleteConfirmationDialog({
           Are you sure you want to delete <strong>{task.title}</strong>? This
           action cannot be undone.
         </p>
+        {errorMessage && (
+          <p
+            id="delete-confirmation-error"
+            className="form-error"
+            role="alert"
+          >
+            {errorMessage}
+          </p>
+        )}
         <div className="modal-actions">
           <button
             type="button"
@@ -84,10 +132,14 @@ function DeleteConfirmationDialog({
           <button
             type="button"
             className="delete-confirm-button"
-            onClick={onConfirm}
+            onClick={errorMessage ? onRetry : onConfirm}
             disabled={isDeleting}
           >
-            {isDeleting ? "Deleting..." : "Delete"}
+            {isDeleting
+              ? "Deleting..."
+              : errorMessage
+                ? "Retry Delete"
+                : "Confirm Delete"}
           </button>
         </div>
       </section>

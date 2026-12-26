@@ -320,7 +320,7 @@ describe("calendar behavior", () => {
     await user.click(
       within(screen.getByRole("alertdialog", { name: "Delete task?" })).getByRole(
         "button",
-        { name: "Delete" }
+        { name: "Confirm Delete" }
       )
     );
     expect(deleteTaskApi).toHaveBeenCalledWith(1);
