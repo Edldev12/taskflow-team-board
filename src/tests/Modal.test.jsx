@@ -75,6 +75,8 @@ describe("task modal and task actions", () => {
 
     const error = await screen.findByRole("alert");
     expect(within(error).getAllByText("Create failed.")).toHaveLength(1);
+    expect(screen.getByLabelText("Task Title *").value).toBe("Retry this task");
+    expect(screen.getByRole("dialog", { name: "Create New Task" })).toBeTruthy();
     expect(
       screen.queryByRole("article", { name: /Retry this task/ })
     ).toBeNull();
@@ -150,6 +152,14 @@ describe("task modal and task actions", () => {
       within(confirmation).getByRole("button", { name: "Cancel" })
     );
 
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(document.activeElement).toBe(
+      within(confirmation).getByRole("button", { name: "Confirm Delete" })
+    );
+    await user.keyboard("{Tab}");
+    expect(document.activeElement).toBe(
+      within(confirmation).getByRole("button", { name: "Cancel" })
+    );
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(document.activeElement).toBe(deleteButton);
@@ -171,6 +181,7 @@ describe("task modal and task actions", () => {
 
     const error = await screen.findByRole("alert");
     expect(error.textContent).toContain("Delete failed.");
+    expect(screen.getByRole("alertdialog", { name: "Delete task?" })).toBeTruthy();
     expect(
       screen.getByRole("article", { name: /Design landing page, To Do/ })
     ).toBeTruthy();
@@ -187,6 +198,101 @@ describe("task modal and task actions", () => {
     expect(deleteTaskApi).toHaveBeenCalledTimes(2);
     expect(deleteTaskApi).toHaveBeenNthCalledWith(1, 1);
     expect(deleteTaskApi).toHaveBeenNthCalledWith(2, 1);
+  });
+
+  it("keeps the task form open and shows a safe message for network failures", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    createTaskApi.mockRejectedValueOnce(
+      new TypeError("Failed to fetch https://api.example.test/token=private")
+    );
+
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /add task/i }));
+    await user.type(screen.getByLabelText("Task Title *"), "Network retry task");
+    await user.type(screen.getByLabelText("Description"), "Keep these details.");
+    await user.click(screen.getByRole("button", { name: "Create Task" }));
+
+    const error = await screen.findByRole("alert");
+    expect(
+      within(error).getByText(
+        "A network error occurred. Check your connection and try again."
+      )
+    ).toBeTruthy();
+    expect(error.textContent).not.toContain("api.example.test");
+    expect(screen.getByLabelText("Task Title *").value).toBe("Network retry task");
+    expect(screen.getByLabelText("Description").value).toBe("Keep these details.");
+    expect(screen.getByRole("dialog", { name: "Create New Task" })).toBeTruthy();
+    expect(
+      screen.queryByRole("article", { name: /Network retry task/ })
+    ).toBeNull();
+  });
+
+  it("uses a safe fallback for server errors while preserving edited task details", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    updateTaskApi.mockRejectedValueOnce(
+      new Error("HTTP 500: database password=private")
+    );
+
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
+    await user.click(
+      screen.getByRole("button", { name: "Edit Design landing page" })
+    );
+    const title = screen.getByLabelText("Task Title *");
+    await user.clear(title);
+    await user.type(title, "Update after server error");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    const error = await screen.findByRole("alert");
+    expect(error.textContent).toContain("Unable to save changes. Please try again.");
+    expect(error.textContent).not.toContain("500");
+    expect(error.textContent).not.toContain("private");
+    expect(title.value).toBe("Update after server error");
+    expect(screen.getByRole("dialog", { name: "Edit Task" })).toBeTruthy();
+    expect(
+      screen.getByRole("article", { name: /Design landing page, To Do/ })
+    ).toBeTruthy();
+  });
+
+  it("prevents duplicate deletes and moves focus to the main area after success", async () => {
+    let resolveDelete;
+    deleteTaskApi.mockImplementationOnce(
+      (taskId) =>
+        new Promise((resolve) => {
+          resolveDelete = () => resolve({ success: true, id: taskId });
+        })
+    );
+
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("article", { name: /Design landing page, To Do/ });
+    await user.click(
+      screen.getByRole("button", { name: "Delete Design landing page" })
+    );
+    const confirmation = screen.getByRole("alertdialog", {
+      name: "Delete task?",
+    });
+    await user.click(
+      within(confirmation).getByRole("button", { name: "Confirm Delete" })
+    );
+
+    const deletingButton = within(confirmation).getByRole("button", {
+      name: "Deleting...",
+    });
+    expect(deletingButton.disabled).toBe(true);
+    await user.click(deletingButton);
+    expect(deleteTaskApi).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alertdialog", { name: "Delete task?" })).toBeTruthy();
+
+    await act(async () => resolveDelete());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    expect(deleteTaskApi).toHaveBeenCalledTimes(1);
+    expect(deleteTaskApi).toHaveBeenCalledWith(1);
+    expect(document.activeElement).toBe(screen.getByRole("main"));
   });
 
   it("shows all shared tasks and reflects create, edit, and delete changes", async () => {
