@@ -24,6 +24,29 @@ import {
   getStatusBasedDueDate,
 } from "../utils/taskDates";
 
+function getUserFacingTaskError(error, fallbackMessage) {
+  if (!(error instanceof Error)) return fallbackMessage;
+
+  const detail = error.message.trim();
+  if (!detail || detail.length > 200 || /[\r\n]/.test(detail)) {
+    return fallbackMessage;
+  }
+  if (
+    /failed to fetch|network error|networkerror|err_network/i.test(detail) ||
+    /^load failed\.?$/i.test(detail)
+  ) {
+    return "A network error occurred. Check your connection and try again.";
+  }
+  if (
+    /\b(?:4\d{2}|5\d{2})\b|http\s*\d{3}|internal server error|service unavailable|gateway timeout|exception|stack trace|password|token|authorization|^(?:type|range|reference)error:/i.test(
+      detail
+    )
+  ) {
+    return fallbackMessage;
+  }
+  return detail;
+}
+
 function loadTaskColumns() {
   const savedColumns = loadTasks();
   if (savedColumns === null) {
@@ -105,10 +128,12 @@ export default function useTasks(addNotification) {
       })
       .catch((error) => {
         if (!isCurrentRequest) return;
+        console.error("Task list request failed.", error);
         setInitialTaskLoadError(
-          error instanceof Error && error.message
-            ? error.message
-            : "Unable to load tasks. Please try again."
+          getUserFacingTaskError(
+            error,
+            "Unable to load tasks. Please try again."
+          )
         );
       })
       .finally(() => {
@@ -302,14 +327,7 @@ export default function useTasks(addNotification) {
       response = await request();
     } catch (error) {
       console.error("Task API request failed.", error);
-      const detail = error instanceof Error ? error.message.trim() : "";
-      const safeDetail =
-        detail &&
-        detail.length <= 200 &&
-        !/password|token|authorization|stack trace/i.test(detail)
-          ? detail
-          : "";
-      setTaskApiError(safeDetail || fallbackErrorMessage);
+      setTaskApiError(getUserFacingTaskError(error, fallbackErrorMessage));
       retryTaskRequestRef.current = () => {
         void runTaskRequest(
           request,
@@ -429,18 +447,22 @@ export default function useTasks(addNotification) {
     if (!deletedTask) return;
 
     deleteTriggerRef.current = triggerElement;
+    setTaskApiError("");
+    setTaskFeedback("");
+    retryTaskRequestRef.current = null;
     setPendingDeleteTask(deletedTask);
   }
 
   function cancelDeleteTask() {
     if (taskRequestPendingRef.current) return;
     setPendingDeleteTask(null);
+    setTaskApiError("");
+    retryTaskRequestRef.current = null;
   }
 
   function confirmDeleteTask() {
     if (!pendingDeleteTask || taskRequestPendingRef.current) return;
     const deletedTask = pendingDeleteTask;
-    setPendingDeleteTask(null);
 
     void runTaskRequest(
       () => deleteTaskRequest(deletedTask.id),
@@ -454,6 +476,7 @@ export default function useTasks(addNotification) {
           }))
         );
         addNotification(`Task deleted: ${deletedTask.title}.`);
+        setPendingDeleteTask(null);
       },
       "Deleting task...",
       "Task deleted.",
@@ -557,10 +580,11 @@ export default function useTasks(addNotification) {
           latestColumns
             .flatMap((column) => column.tasks)
             .find((item) => String(item.id) === taskKey)?.title || "Task";
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : "Please try moving it again.";
+        console.error("Task move API request failed.", error);
+        const message = getUserFacingTaskError(
+          error,
+          "Please try moving it again."
+        );
         setTaskMoveError(`Unable to move ${taskTitle}. ${message}`);
         taskMoveQueuesRef.current.delete(taskKey);
         setPendingTaskMoveCount(taskMoveQueuesRef.current.size);

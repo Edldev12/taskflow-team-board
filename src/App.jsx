@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import CalendarPage from "./components/CalendarPage";
 import Header from "./components/Header";
@@ -76,6 +76,7 @@ function App() {
     loadApplicationPreferences
   );
   const [activePage, setActivePage] = useState("dashboard");
+  const mainContentRef = useRef(null);
 
   useEffect(() => {
     const rootElement = document.documentElement;
@@ -187,7 +188,7 @@ function App() {
         </nav>
       </aside>
 
-      <main className="main-layout">
+      <main ref={mainContentRef} className="main-layout" tabIndex={-1}>
         <Header
           profile={profile}
           theme={theme}
@@ -209,7 +210,8 @@ function App() {
           </p>
         )}
         {(initialTaskLoadError || taskApiError) &&
-          !isModalOpen && (
+          !isModalOpen &&
+          !pendingDeleteTask && (
             <div className="task-request-error" role="alert">
               <p>{initialTaskLoadError || taskApiError}</p>
               <button
@@ -403,6 +405,9 @@ function App() {
             isOpen={Boolean(pendingDeleteTask)}
             isDeleting={isTaskRequestPending}
             returnFocusRef={deleteTriggerRef}
+            fallbackFocusRef={mainContentRef}
+            errorMessage={taskApiError}
+            onRetry={retryTaskRequest}
             onCancel={cancelDeleteTask}
             onConfirm={confirmDeleteTask}
           />
