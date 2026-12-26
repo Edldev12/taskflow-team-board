@@ -37,7 +37,7 @@ const faqItems = [
     icon: Trash2,
     question: "How do I delete a task?",
     answer:
-      "Select Delete on the task card, then choose OK in the browser confirmation dialog. Choose Cancel to keep the task. There is no undo, so deletion may be permanent.",
+      "Select Delete on the task card, then choose Delete in the confirmation dialog. Choose Cancel or press Escape to keep the task.",
   },
   {
     id: "move-task",

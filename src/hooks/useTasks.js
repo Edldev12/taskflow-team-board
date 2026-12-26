@@ -59,9 +59,11 @@ export default function useTasks(addNotification) {
   const [keyboardMove, setKeyboardMove] = useState(null);
   const [taskAnnouncement, setTaskAnnouncement] = useState("");
   const [selectedTask, setSelectedTask] = useState(null);
+  const [pendingDeleteTask, setPendingDeleteTask] = useState(null);
 
   const triggerRef = useRef(null);
   const returnFocusRef = useRef(null);
+  const deleteTriggerRef = useRef(null);
   const taskCardRefs = useRef(new Map());
   const pendingKeyboardFocusTaskId = useRef(null);
   const lastTaskAnnouncementRef = useRef(null);
@@ -177,7 +179,20 @@ export default function useTasks(addNotification) {
 
   useEffect(() => {
     if (!hasLoadedTasks) return;
-    saveTasks(columns);
+    if (!saveTasks(columns)) {
+      const timeoutId = window.setTimeout(() => {
+        setTaskApiError(
+          "Changes could not be saved locally. Please try again."
+        );
+        retryTaskRequestRef.current = () => {
+          if (!saveTasks(columnsRef.current)) return;
+          retryTaskRequestRef.current = null;
+          setTaskApiError("");
+          setTaskFeedback("Changes saved locally.");
+        };
+      }, 0);
+      return () => window.clearTimeout(timeoutId);
+    }
   }, [columns, hasLoadedTasks]);
 
   useEffect(() => {
@@ -268,7 +283,8 @@ export default function useTasks(addNotification) {
     request,
     onSuccess,
     loadingMessage,
-    successMessage
+    successMessage,
+    fallbackErrorMessage = "The task request failed. Please try again."
   ) {
     if (
       taskRequestPendingRef.current ||
@@ -285,17 +301,22 @@ export default function useTasks(addNotification) {
     try {
       response = await request();
     } catch (error) {
-      setTaskApiError(
-        error instanceof Error && error.message
-          ? error.message
-          : "The task request failed. Please try again."
-      );
+      console.error("Task API request failed.", error);
+      const detail = error instanceof Error ? error.message.trim() : "";
+      const safeDetail =
+        detail &&
+        detail.length <= 200 &&
+        !/password|token|authorization|stack trace/i.test(detail)
+          ? detail
+          : "";
+      setTaskApiError(safeDetail || fallbackErrorMessage);
       retryTaskRequestRef.current = () => {
         void runTaskRequest(
           request,
           onSuccess,
           loadingMessage,
-          successMessage
+          successMessage,
+          fallbackErrorMessage
         );
       };
       return false;
@@ -387,37 +408,56 @@ export default function useTasks(addNotification) {
       request,
       onSuccess,
       editingTask ? "Saving task..." : "Creating task...",
-      editingTask ? "Task updated." : "Task created."
+      editingTask ? "Task updated." : "Task created.",
+      editingTask
+        ? "Unable to save changes. Please try again."
+        : "Unable to create the task. Please try again."
     );
   }
 
-  function deleteTask(taskId) {
+  function deleteTask(taskId, triggerElement) {
     if (
+      !hasLoadedTasks ||
+      pendingDeleteTask ||
       taskRequestPendingRef.current ||
       taskMoveQueuesRef.current.size > 0
     ) return;
-    if (!window.confirm("Are you sure you want to delete this task?")) return;
 
     const deletedTask = columnsRef.current
       .flatMap((column) => column.tasks)
       .find((task) => String(task.id) === String(taskId));
     if (!deletedTask) return;
 
+    deleteTriggerRef.current = triggerElement;
+    setPendingDeleteTask(deletedTask);
+  }
+
+  function cancelDeleteTask() {
+    if (taskRequestPendingRef.current) return;
+    setPendingDeleteTask(null);
+  }
+
+  function confirmDeleteTask() {
+    if (!pendingDeleteTask || taskRequestPendingRef.current) return;
+    const deletedTask = pendingDeleteTask;
+    setPendingDeleteTask(null);
+
     void runTaskRequest(
-      () => deleteTaskRequest(taskId),
+      () => deleteTaskRequest(deletedTask.id),
       () => {
         setColumns((previousColumns) =>
           previousColumns.map((column) => ({
             ...column,
             tasks: column.tasks.filter(
-              (task) => String(task.id) !== String(taskId)
+              (task) => String(task.id) !== String(deletedTask.id)
             ),
           }))
         );
         addNotification(`Task deleted: ${deletedTask.title}.`);
       },
       "Deleting task...",
-      "Task deleted."
+      "Task deleted.",
+      "Unable to delete the task. Please try again."
     );
   }
 
@@ -748,11 +788,15 @@ export default function useTasks(addNotification) {
     isModalOpen,
     selectedTask,
     defaultTaskDueDate,
+    pendingDeleteTask,
+    deleteTriggerRef,
     openCreateModal,
     openEditModal,
     closeModal,
     saveTask,
     deleteTask,
+    cancelDeleteTask,
+    confirmDeleteTask,
     clearTaskApiError: () => {
       setTaskApiError("");
       retryTaskRequestRef.current = null;

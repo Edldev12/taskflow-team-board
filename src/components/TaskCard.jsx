@@ -121,7 +121,7 @@ function TaskCard({
         <button
           type="button"
           className="task-delete-button"
-          onClick={() => onDelete(task.id)}
+          onClick={(event) => onDelete(task.id, event.currentTarget)}
           disabled={isTaskActionDisabled}
           aria-label={`Delete ${task.title}`}
         >

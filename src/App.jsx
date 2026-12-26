@@ -7,6 +7,7 @@ import MyTasksPage from "./components/MyTasksPage";
 import SettingsPage from "./components/SettingsPage";
 import TaskColumn from "./components/TaskColumn";
 import TaskModal from "./components/TaskModal";
+import DeleteConfirmationDialog from "./components/DeleteConfirmationDialog";
 import YourProgressPage from "./components/YourProgressPage";
 import useNotifications from "./hooks/useNotifications";
 import useTaskFilters from "./hooks/useTaskFilters";
@@ -43,11 +44,15 @@ function App() {
     isModalOpen,
     selectedTask,
     defaultTaskDueDate,
+    pendingDeleteTask,
+    deleteTriggerRef,
     openCreateModal,
     openEditModal,
     closeModal,
     saveTask,
     deleteTask,
+    cancelDeleteTask,
+    confirmDeleteTask,
     clearTaskApiError,
     draggedTaskId,
     dropTargetColumnId,
@@ -390,6 +395,16 @@ function App() {
             task={selectedTask}
             defaultDueDate={defaultTaskDueDate}
             returnFocusRef={returnFocusRef}
+          />
+        )}
+        {pendingDeleteTask && (
+          <DeleteConfirmationDialog
+            task={pendingDeleteTask}
+            isOpen={Boolean(pendingDeleteTask)}
+            isDeleting={isTaskRequestPending}
+            returnFocusRef={deleteTriggerRef}
+            onCancel={cancelDeleteTask}
+            onConfirm={confirmDeleteTask}
           />
         )}
       </main>
