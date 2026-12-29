@@ -1,19 +1,15 @@
 :root {
   font-family: Inter, Arial, sans-serif;
-  color: #26374a;
-  background: #f5f9fd;
+  color: var(--text);
+  background: var(--background);
   color-scheme: light;
 
   /* Core colors */
   --background: #f5f9fd;
   --surface: #ffffff;
   --text: #26374a;
-<<<<<<< Updated upstream
-  --muted: #8492a3;
-=======
   --muted: #5f6b7a;
   --text-secondary: #5f6b7a;
->>>>>>> Stashed changes
   --border: #e5ebf2;
 
   /* Brand and interaction colors */
@@ -69,9 +65,6 @@
   --transition-fast: 150ms ease;
   --transition-normal: 180ms ease;
 }
-
-<<<<<<< Updated upstream
-=======
 :root[data-theme="dark"] {
   --background: #172333;
   --surface: #202f42;
@@ -97,14 +90,16 @@
 
   color-scheme: dark;
 }
-
->>>>>>> Stashed changes
 * {
   box-sizing: border-box;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+html[data-app-motion="reduced"] {
+  scroll-behavior: auto !important;
 }
 
 body {

@@ -37,12 +37,6 @@
   font: inherit;
 }
 
-<<<<<<< Updated upstream
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-=======
 .header-search input::-webkit-search-cancel-button {
   display: none;
 }
@@ -88,20 +82,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
->>>>>>> Stashed changes
-}
 
-.label-filter {
-  min-width: 125px;
-  padding: 11px 13px;
+.header-theme-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
   border: 1px solid var(--border);
   border-radius: 10px;
-<<<<<<< Updated upstream
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-=======
   background: var(--background);
 }
 
@@ -137,25 +125,25 @@
 .app-layout[data-theme="dark"] .header-theme-button[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent-text);
-}
 
 .notification-wrapper {
   position: relative;
->>>>>>> Stashed changes
 }
 
 .notification-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
   position: relative;
   border: none;
+  border-radius: 10px;
   background: transparent;
   color: var(--text);
   font-size: 25px;
   cursor: pointer;
-<<<<<<< Updated upstream
-=======
   transition: background-color var(--transition-normal),
     color var(--transition-normal);
-}
 
 .notification-button:hover,
 .notification-button[aria-expanded="true"] {
@@ -165,8 +153,6 @@
 .notification-button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
->>>>>>> Stashed changes
-}
 
 .notification-count {
   position: absolute;
@@ -183,8 +169,6 @@
   font-weight: 700;
 }
 
-<<<<<<< Updated upstream
-=======
 .notification-panel {
   position: absolute;
   z-index: 20;
@@ -199,8 +183,6 @@
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-panel);
-}
-
 .notification-panel-header {
   display: flex;
   align-items: center;
@@ -262,7 +244,7 @@
   text-align: center;
 }
 
->>>>>>> Stashed changes
+
 .header-profile .profile-avatar,
 .profile-avatar {
   width: 40px;
@@ -270,13 +252,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-<<<<<<< Updated upstream
-  background: #dceeff;
-  color: #2876bd;
-=======
   background: var(--accent-border);
   color: var(--accent-dark);
->>>>>>> Stashed changes
   font-weight: 700;
 }
 
@@ -293,15 +270,13 @@
   .header-actions {
     width: 100%;
     justify-content: flex-end;
-<<<<<<< Updated upstream
-=======
     gap: var(--space-3);
->>>>>>> Stashed changes
   }
 }
 
 @media (max-width: 650px) {
   .top-header {
+    position: relative;
     width: 100%;
     min-width: 0;
     flex-wrap: wrap;
@@ -315,25 +290,32 @@
   }
 
   .header-actions {
-    width: 100%;
+    position: absolute;
+    top: -68px;
+    right: 14px;
+    width: auto;
     justify-content: flex-end;
-    gap: 16px;
+    gap: 4px;
   }
 
-  .label-filter {
-    min-width: 0;
-    max-width: 105px;
-    padding: 10px 7px;
-    font-size: 11px;
+  .header-theme-controls {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .header-theme-button {
+    width: 25px;
+    height: 25px;
   }
 
   .notification-button {
-    font-size: 21px;
+    width: 30px;
+    height: 30px;
   }
 
   .header-profile .profile-avatar {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     font-size: 12px;
   }
 }

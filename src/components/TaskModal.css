@@ -92,16 +92,9 @@
 /* Validation error */
 .form-error {
   margin: 0 0 15px;
-<<<<<<< Updated upstream
-  color: #dc5145;
-  font-size: 13px;
-}
-
-=======
   color: var(--danger);
   font-size: 13px;
 }
-
 .task-api-error p {
   margin: 0 0 8px;
 }
@@ -115,7 +108,9 @@
   cursor: pointer;
 }
 
->>>>>>> Stashed changes
+.app-layout[data-theme="dark"] .form-error {
+  color: var(--danger);
+}
 /* Modal buttons */
 .modal-actions {
   display: flex;
@@ -144,9 +139,6 @@
   background: var(--accent-light);
   color: var(--accent-text);
 }
-
-<<<<<<< Updated upstream
-=======
 .delete-confirmation-modal {
   max-width: 420px;
 }
@@ -171,10 +163,9 @@
   font-weight: 650;
   cursor: pointer;
 }
-
->>>>>>> Stashed changes
 .cancel-button:hover,
 .save-button:hover,
+.delete-confirm-button:hover,
 .modal-close:hover {
   filter: brightness(0.95);
 }
@@ -184,10 +175,27 @@
   outline-offset: 3px;
 }
 
+.task-modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Mobile */
 @media (max-width: 480px) {
   .task-modal {
     padding: var(--space-5);
+  }
+
+  .task-modal .form-group input,
+  .task-modal .form-group textarea,
+  .task-modal .form-group select,
+  .task-modal .modal-close,
+  .task-modal .modal-actions button {
+    min-height: 44px;
+  }
+
+  .task-modal .modal-close {
+    width: 44px;
   }
 
   .modal-header h2 {
