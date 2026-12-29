@@ -1,26 +1,95 @@
-
 :root {
   font-family: Inter, Arial, sans-serif;
   color: var(--text);
   background: var(--background);
   color-scheme: light;
 
+  /* Core colors */
   --background: #f5f9fd;
   --surface: #ffffff;
   --text: #26374a;
   --muted: #5f6b7a;
+  --text-secondary: #5f6b7a;
   --border: #e5ebf2;
-}
 
+  /* Brand and interaction colors */
+  --accent: #2876bd;
+  --accent-light: #72b7f5;
+  --accent-dark: #1d5b94;
+  --accent-soft: #eaf4ff;
+  --accent-border: #dceeff;
+  --accent-text: #102b45;
+  --focus-ring: rgba(40, 118, 189, 0.25);
+
+  /* Status colors */
+  --success: #2f704b;
+  --success-light: #e9f7ef;
+  --warning: #825914;
+  --warning-light: #fff5e6;
+  --danger: #b3362e;
+  --danger-strong: #b42318;
+  --danger-light: #fff0ed;
+  --notification: #e85d6a;
+
+  /* Task board colors */
+  --column-background: #edf4fb;
+  --column-border: #e1eaf3;
+  --column-drop-background: #e2f1ff;
+  --priority-high-background: #fff0ed;
+  --priority-medium-background: #fff5e6;
+  --priority-low-background: #e9f7ef;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: 0 2px 8px rgba(38, 55, 74, 0.04);
+  --shadow-panel: 0 12px 32px rgba(27, 48, 73, 0.16);
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 180ms ease;
+}
 :root[data-theme="dark"] {
   --background: #172333;
   --surface: #202f42;
   --text: #edf3fa;
   --muted: #a6b4c5;
+  --text-secondary: #a6b4c5;
   --border: #35465b;
+
+  --accent-soft: #30465e;
+  --accent-border: #30465e;
+  --accent-text: #9bcfff;
+
+  --success: #a6e2bd;
+  --success-light: #304b3d;
+  --warning: #f5d28c;
+  --warning-light: #514630;
+  --danger: #ffb5a9;
+  --danger-light: #503b3b;
+
+  --column-background: #25364a;
+  --column-border: #35465b;
+  --column-drop-background: #30465e;
+
   color-scheme: dark;
 }
-
 * {
   box-sizing: border-box;
 }

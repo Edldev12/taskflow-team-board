@@ -5,7 +5,7 @@
   z-index: 1000;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: var(--space-5);
   background: rgba(15, 23, 42, 0.55);
   backdrop-filter: blur(3px);
 }
@@ -20,7 +20,7 @@
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-2xl);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
 }
 
@@ -43,7 +43,7 @@
   width: 35px;
   height: 35px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--background);
   color: var(--text);
   font-size: 25px;
@@ -54,7 +54,7 @@
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   margin-bottom: 18px;
 }
 
@@ -70,7 +70,7 @@
   width: 100%;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--background);
   color: var(--text);
   font: inherit;
@@ -85,17 +85,16 @@
 .form-group input:focus,
 .form-group textarea:focus,
 .form-group select:focus {
-  border-color: #72b7f5;
+  border-color: var(--accent-light);
   box-shadow: 0 0 0 3px rgba(114, 183, 245, 0.2);
 }
 
 /* Validation error */
 .form-error {
   margin: 0 0 15px;
-  color: #b3362e;
+  color: var(--danger);
   font-size: 13px;
 }
-
 .task-api-error p {
   margin: 0 0 8px;
 }
@@ -110,9 +109,8 @@
 }
 
 .app-layout[data-theme="dark"] .form-error {
-  color: #ffb5a9;
+  color: var(--danger);
 }
-
 /* Modal buttons */
 .modal-actions {
   display: flex;
@@ -125,7 +123,7 @@
 .save-button {
   padding: 11px 17px;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
@@ -138,10 +136,9 @@
 }
 
 .save-button {
-  background: #72b7f5;
-  color: #102b45;
+  background: var(--accent-light);
+  color: var(--accent-text);
 }
-
 .delete-confirmation-modal {
   max-width: 420px;
 }
@@ -159,14 +156,13 @@
 .delete-confirm-button {
   padding: 11px 17px;
   border: none;
-  border-radius: 9px;
-  background: #b42318;
+  border-radius: var(--radius-md);
+  background: var(--danger-strong);
   color: #ffffff;
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
 }
-
 .cancel-button:hover,
 .save-button:hover,
 .delete-confirm-button:hover,
@@ -175,7 +171,7 @@
 }
 
 .task-modal button:focus-visible {
-  outline: 3px solid #2876bd;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -187,7 +183,7 @@
 /* Mobile */
 @media (max-width: 480px) {
   .task-modal {
-    padding: 20px;
+    padding: var(--space-5);
   }
 
   .task-modal .form-group input,
